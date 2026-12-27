@@ -4,6 +4,11 @@ python-tester is a layer on top of pythons unittest framework, for more verbose 
 
 Install using `uv` and run with `uv run tester <path to tests>`.
 
+You can also run a file or directory of standard `unittest.TestCase` tests
+with `uv run tester path/to/tests`. These use unittest's normal reporting
+and exit with status 1 on failures or errors. Run graded `ExamTestCaseExam`
+tests separately because their result depends on assignment points.
+
 # Added functionality
 
 - Custom fail output based on docstring in test function.
