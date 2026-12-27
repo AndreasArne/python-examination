@@ -48,6 +48,10 @@ class ExamTestResult(TextTestResult):
             exctype, value, tb, limit=None, capture_locals=self.tb_locals
         )
 
+        # Class and module fixtures can fail before a test case exists.
+        if not hasattr(test, "fail_msg"):
+            return "".join(tb_e.format())
+
         if exctype is test.failureException:
             msgLines = test.fail_msg.create_fail_msg()
         else:
@@ -108,21 +112,22 @@ class ExamTestResult(TextTestResult):
         self.stream.writeln(f"{flavour.upper()} section: {explenation}")
         self.stream.writeln(self.separator1)
         for test, err in errors:
-            if test.assignment not in already_printed_assignments:
+            assignment = getattr(test, "assignment", None) or str(test)
+            if assignment not in already_printed_assignments:
                 tmp = Back.MAGENTA + Style.BRIGHT + Fore.WHITE
                 self.stream.writeln(
-                    f"{tmp}{flavour}s for {test.assignment}{Style.RESET_ALL}"
+                    f"{tmp}{flavour}s for {assignment}{Style.RESET_ALL}"
                 )
-                already_printed_assignments[test.assignment] = {}
+                already_printed_assignments[assignment] = {}
 
             err_as_list = err.strip().split("\n")
             if is_errors:
                 hex_dig = hf.list_to_hash(err_as_list[-3:])
-                if hex_dig in already_printed_assignments[test.assignment]:
+                if hex_dig in already_printed_assignments[assignment]:
                     self.printErrorLines(["Hiding same error as above!"])
                 else:
                     self.printErrorLines(err_as_list)
-                    already_printed_assignments[test.assignment][hex_dig] = True
+                    already_printed_assignments[assignment][hex_dig] = True
             else:
                 self.printErrorLines(err_as_list)
 
