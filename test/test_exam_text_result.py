@@ -2,6 +2,7 @@
 Use this to test our new and added functionality.
 """
 
+import io
 import sys
 import unittest
 from unittest.runner import _WritelnDecorator
@@ -10,6 +11,27 @@ from tester import ExamTestCase, ExamTestResult
 
 
 class Test_TestResult(unittest.TestCase):
+    def test_missing_assignment_during_setup(self):
+        class Test1Assignment1(ExamTestCase):
+            @classmethod
+            def setUpClass(cls):
+                raise FileNotFoundError("missing student file")
+
+            def test_a_foo(self):
+                """Should never run."""
+                self.fail()
+
+        output = io.StringIO()
+        runner = unittest.TextTestRunner(stream=output, resultclass=ExamTestResult)
+        suite = unittest.TestSuite([Test1Assignment1("test_a_foo")])
+        result = runner.run(suite)
+
+        self.assertFalse(result.wasSuccessful())
+        self.assertEqual(result.testsRun, 0)
+        self.assertEqual(len(result.errors), 1)
+        self.assertIn("setUpClass", output.getvalue())
+        self.assertIn("FileNotFoundError: missing student file", output.getvalue())
+
     def test_startTest(self):
         """
         Tests the overshadowed method `startTest`.
