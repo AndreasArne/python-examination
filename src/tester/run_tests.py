@@ -2,10 +2,12 @@
 Custom test collecter, builder and runner used for examining students.
 """
 
+import sys
 import unittest
 
 from . import sentry
 from .cli_parser import parse
+from .exam_test_case import ExamTestCase
 from .exam_test_case_exam import ExamTestCaseExam
 from .exam_test_result import ExamTestResult
 from .exam_test_result_exam import ExamTestResultExam
@@ -35,16 +37,21 @@ def build_testsuite(ARGS):
     Create TestSuit with testcases.
     """
     global RESULT_CLASS
+    RESULT_CLASS = ExamTestResult
     all_suites = unittest.TestSuite()
 
     for path_and_name in sorted(get_testfiles(ARGS.tests, ARGS.extra_assignments)):
         filesuites = get_testsuites_from_file(path_and_name)
         for suite in filesuites:
             for case in suite:
+                if not isinstance(case, ExamTestCase):
+                    # Plain TestCase instances lack assignment and fail_msg.
+                    if RESULT_CLASS is not ExamTestResultExam:
+                        RESULT_CLASS = unittest.TextTestResult
+                    continue
                 case.USER_TAGS = ARGS.tags
                 case.SHOW_TAGS = ARGS.show_tags
-                #  under nog vara en bugg. har inte testa om det funkar med Exam tester då vi använder det längre
-                if issubclass(type(case), ExamTestCaseExam):
+                if isinstance(case, ExamTestCaseExam):
                     RESULT_CLASS = ExamTestResultExam
             all_suites.addTest(suite)
     return all_suites
@@ -86,7 +93,10 @@ def main():
 
     suite = build_testsuite(ARGS)
     results = run_testcases(suite, ARGS)
-    results.exit_with_result()
+    if isinstance(results, ExamTestResult):
+        results.exit_with_result()
+    else:
+        sys.exit(not results.wasSuccessful())
 
 
 if __name__ == "__main__":
