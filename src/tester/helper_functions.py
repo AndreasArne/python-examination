@@ -120,17 +120,23 @@ def get_testfiles(root=None, extra_assignments=False):
     return tests
 
 
-def import_module(proj_path, module_name):
-    """
-    Loads a module from the given path and name.
-    If obligatory_functions is missing Raise exception.
+def import_module(proj_path, module_name, *, allow_exit=False):
+    """Load a module, optionally allowing a student script to exit successfully.
+
+    With allow_exit=True, the returned module contains only the names defined
+    before the exit. Unsuccessful exits still raise SystemExit.
     """
     spec = importer.spec_from_file_location(
         module_name, f"{proj_path}/{module_name}.py"
     )
     module = importer.module_from_spec(spec)
 
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    except SystemExit as exc:
+        success = exc.code is None or (isinstance(exc.code, int) and exc.code == 0)
+        if not allow_exit or not success:
+            raise
     return module
 
 

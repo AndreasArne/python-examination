@@ -281,7 +281,25 @@ Common error when the code contain too many `input()` calls than what the test e
 
 ### Using exit()
 
-If the code that is tested run exit() the tests crash. This will catch that and warn the user not to.
+If a student script can finish with `exit()` or `sys.exit(0)`, pass
+`allow_exit=True` when running it in an output test.
+
+```python
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest.mock import patch
+
+from tester import import_module
+
+with patch("builtins.input", side_effect=["80", "S"]):
+    with redirect_stdout(StringIO()) as output:
+        import_module(REPO_PATH, "convert", allow_exit=True)
+assert "49.71" in output.getvalue()
+```
+
+The script stops at the exit and the test continues with the captured output.
+Nonzero exit codes and error messages still raise `SystemExit`. Leave out
+`allow_exit` when testing the exit itself with `self.assertRaises(SystemExit)`.
 
 # Sentry integration
 
