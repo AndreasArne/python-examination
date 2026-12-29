@@ -33,7 +33,7 @@ class Test2Convert(ExamTestCase):
         """
         with patch("builtins.input", side_effect=inp):
             with patch("sys.stdout", new=StringIO()) as fake_out:
-                import_module(REPO_PATH, "convert")
+                import_module(REPO_PATH, "convert", allow_exit=True)
                 return fake_out.getvalue()
 
     @tags("speed", "s", "S")
